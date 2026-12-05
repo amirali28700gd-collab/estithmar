@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Estithmar</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#f5c400">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#fffdf5;--card:#fff;--tx:#222;--mut:#777;--y:#f5c400;--bd:#eee3b0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17150d;--card:#241f10;--tx:#f4f0dc;--mut:#b5ad8a;--bd:#4a4220}}
+:root[data-theme="dark"]{--bg:#17150d;--card:#241f10;--tx:#f4f0dc;--mut:#b5ad8a;--bd:#4a4220}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,"Segoe UI",Tahoma,sans-serif}
+.w{max-width:480px;margin:0 auto;padding:16px 16px 100px}
+.logo{width:84px;height:84px;border-radius:22px;background:var(--y);color:#222;display:flex;align-items:center;justify-content:center;font:800 14px system-ui;margin:10px auto;direction:ltr}
+h2{text-align:center;margin:6px 0 14px}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+input{width:100%;padding:12px;border:1px solid var(--bd);border-radius:10px;margin:5px 0;font-size:16px;background:var(--bg);color:var(--tx)}
+button{background:var(--y);color:#222;border:0;border-radius:10px;padding:12px 16px;font-size:16px;font-weight:700;width:100%;margin-top:6px}
+button.s{background:transparent;border:1px solid var(--bd);color:var(--tx)}
+.r{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--bd)}
+.m{color:var(--mut);font-size:14px}
+.big{font-size:28px;font-weight:800;color:#b58a00}
+.nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0px)}
+.nav button{background:none;border-radius:0;margin:0;padding:8px 2px;font-size:12px;font-weight:600;color:var(--mut)}
+.nav button.on{color:#b58a00;border-top:3px solid var(--y)}
+a{color:#b58a00;font-weight:700}
+.tag{font-size:12px;padding:2px 8px;border-radius:8px;background:var(--y);color:#222}
+</style>
+</head>
+<body>
+<div class="w"><div class="logo">Estithmar</div><div id="app"></div></div>
+<script>
+var KEY="estithmar_v1",DS={co:"Estithmar",ph:"",em:"",wa:"",cur:"جنيه",th:""},D={admin:"",clients:[],wd:[],set:DS},me=null,tab="home",sub=null,sel=null;
+function load(){try{var s=localStorage.getItem(KEY);if(s){var x=JSON.parse(s);for(var k in x)D[k]=x[k]}}catch(e){}
+D.set=Object.assign({},DS,D.set);D.wd=D.wd||[];
+D.clients.forEach(function(c){c.tx=c.tx||[{d:c.start,t:"إيداع",a:c.amount}];c.wdn=c.wdn||0;c.unlock=c.unlock||c.start;c.phone=c.phone||"";c.nid=c.nid||"";c.card=c.card||""});theme()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
+function theme(){if(D.set.th)document.documentElement.setAttribute("data-theme",D.set.th);else document.documentElement.removeAttribute("data-theme")}
+function f(n){return Number(n).toLocaleString("en",{maximumFractionDigits:2})}
+function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function $(i){return document.getElementById(i)}
+function v(i){return $(i)?$(i).value.trim():""}
+function dt(t){return new Date(t).toLocaleDateString("en-GB")}
+function days(c){return Math.max(0,Math.floor((Date.now()-c.start)/864e5))}
+function r2(c){return c.rate2==null?c.rate:c.rate2}
+function cur(c){return days(c)<330?c.rate:r2(c)}
+function daily(c){return c.amount*cur(c)/3000}
+function mt(c){return daily(c)*30}
+function earned(c){var d=days(c);return c.amount*(Math.min(d,330)*c.rate+Math.max(0,d-330)*r2(c))/3000}
+function bal(c){return c.amount+earned(c)-c.wdn}
+function avail(c){return Math.max(0,earned(c)-c.wdn)}
+function row(a,b){return '<div class="r"><span class="m">'+a+'</span><b>'+b+'</b></div>'}
+function inp(i,p,t){return '<input id="'+i+'" placeholder="'+p+'" type="'+(t||"text")+'">'}
+function back(){return '<button class="s" onclick="sel=null;sub=null;render()">رجوع ↩</button>'}
+function go(t){tab=t;sub=null;sel=null;render()}
+function login(){var h='<h2>تسجيل الدخول</h2><div class="c">';
+if(!D.admin)h+='<p class="m">أول مرة: اختار كلمة سر للمسؤول</p><input id="p" type="password" placeholder="كلمة سر المسؤول"><button onclick="setAdmin()">حفظ ودخول</button>';
+else h+='<input id="u" placeholder="اسم المستخدم (فاضي للمسؤول)"><input id="p" type="password" placeholder="كلمة السر"><button onclick="doLogin()">دخول</button>';
+$("app").innerHTML=h+'<p id="e" class="m"></p></div>'}
+function setAdmin(){if(v("p").length<4){$("e").textContent="كلمة السر 4 حروف على الأقل";return}D.admin=$("p").value;save();me="admin";tab="home";render()}
+function doLogin(){var u=v("u"),p=$("p").value;if(!u&&p===D.admin){me="admin";tab="home";render();return}
+var c=D.clients.find(function(x){return x.user===u&&x.pass===p});if(c){me=c.id;tab="home";render();return}$("e").textContent="البيانات غلط"}
+function out(){me=null;sub=null;sel=null;login()}
+function render(){var A=me==="admin",c=A?null:D.clients.find(function(x){return x.id===me});if(!A&&!c){out();return}
+var items=A?[["home","🏠","الرئيسية"],["cl","👥","العملاء"],["tx","🔁","المعاملات"],["wd","💸","السحب"],["more","☰","المزيد"]]:[["home","🏠","الرئيسية"],["pr","📈","الأرباح"],["tx","🔁","المعاملات"],["wd","💸","السحب"],["more","☰","المزيد"]];
+var h="";
+if(tab==="home")h=A?pHomeA():pHomeC(c);
+else if(tab==="cl")h=pClients();
+else if(tab==="pr")h=pProfit(c);
+else if(tab==="tx")h=pTx(c);
+else if(tab==="wd")h=A?pWdA():pWdC(c);
+else h=pMore(A,c);
+$("app").innerHTML=h+'<div class="nav">'+items.map(function(i){return '<button class="'+(tab===i[0]?"on":"")+'" onclick="go(\''+i[0]+'\')" style="flex:1">'+i[1]+'<br>'+i[2]+'</button>'}).join("")+'</div>';window.scrollTo(0,0)}
+function pHomeA(){var t=0,m=0;D.clients.forEach(function(c){t+=c.amount;m+=mt(c)});
+return '<h2>لوحة المسؤول</h2><div class="c"><div class="m">إجمالي المبالغ</div><div class="big">'+f(t)+' '+D.set.cur+'</div></div><div class="c">'+row("ربح اليوم",f(m/30))+row("ربح الشهر المتوقع",f(m))+row("عدد العملاء",D.clients.length)+row("طلبات سحب معلقة",D.wd.filter(function(w){return w.s==="معلق"}).length)+'</div>'}
+function pHomeC(c){return '<h2>أهلاً '+esc(c.name)+'</h2><div class="c"><div class="m">المبلغ الأساسي</div><div class="big">'+f(c.amount)+' '+D.set.cur+'</div></div><div class="c">'+row("الرصيد الحالي (مع الأرباح)",f(bal(c)))+row("ربح اليوم",f(daily(c)))+row("ربح آخر الشهر",f(mt(c)))+row("النسبة الشهرية",cur(c)+"%")+'</div>'}
+function pProfit(c){return '<h2>الأرباح</h2><div class="c">'+row("ربح كل يوم",f(daily(c)))+row("ربح الأسبوع",f(daily(c)*7))+row("ربح آخر الشهر",f(mt(c)))+row("ربح السنة المتوقع",f(mt(c)*12))+row("الأيام اللي عدّت",days(c))+row("الربح لحد النهارده",f(earned(c)))+'</div><p class="m">الأرباح تقديرية على حسب النسبة المتفق عليها.</p>'}
+function pTx(c){var L=[];(c?[c]:D.clients).forEach(function(x){x.tx.forEach(function(t){L.push({n:x.name,d:t.d,t:t.t,a:t.a})})});L.sort(function(a,b){return b.d-a.d});
+return '<h2>المعاملات</h2>'+(L.length?L.map(function(t){return '<div class="c"><div class="r" style="border:0"><b>'+t.t+(c?"":" - "+esc(t.n))+'</b><b>'+(t.a>0?"+":"")+f(t.a)+'</b></div><div class="m">'+dt(t.d)+'</div></div>'}).join(""):'<p class="m" style="text-align:center">مفيش معاملات لسه</p>')}
+function pClients(){
+if(sel==="new")return back()+'<h2>عميل جديد</h2><div class="c">'+inp("n","اسم العميل")+inp("nid","الرقم القومي","number")+inp("ph","رقم الهاتف","tel")+inp("cd","آخر 4 أرقام من الكارت","number")+inp("u","اسم المستخدم")+inp("p","كلمة سر العميل")+inp("a","المبلغ الأساسي","number")+inp("r","نسبة الربح الشهرية % (فاضي = 3)","number")+inp("r2","النسبة بعد الشهر 11 (اختياري)","number")+'<div class="m">تاريخ فتح السحب</div><input id="ul" type="date"><button onclick="addC()">إضافة</button><p id="e" class="m"></p></div>';
+var c=D.clients.find(function(x){return x.id===sel});
+if(c)return back()+'<h2>'+esc(c.name)+'</h2><div class="c">'+row("المبلغ الأساسي",f(c.amount))+row("النسبة الحالية",cur(c)+"%")+row("ربح اليوم",f(daily(c)))+row("ربح آخر الشهر",f(mt(c)))+row("الرصيد الحالي",f(bal(c)))+row("الهاتف",esc(c.phone))+row("الرقم القومي",esc(c.nid))+row("الكارت","**** "+esc(c.card))+row("السحب يفتح",dt(c.unlock))+'</div><div class="c"><b>تعديل (املا اللي عايز تغيره بس)</b>'+inp("r","نسبة أول 11 شهر %","number")+inp("r2","النسبة بعد الشهر 11 %","number")+'<div class="m">تاريخ فتح السحب</div><input id="ul" type="date">'+inp("dp","إيداع إضافي","number")+'<button onclick="upd('+c.id+')">حفظ</button><button class="s" onclick="delC('+c.id+')">حذف العميل</button></div>';
+return '<h2>العملاء</h2><button onclick="sel=\'new\';render()">+ عميل جديد</button><div style="height:10px"></div>'+D.clients.map(function(c){return '<div class="c" onclick="sel='+c.id+';render()"><b>'+esc(c.name)+'</b>'+row("المبلغ",f(c.amount))+row("ربح آخر الشهر",f(mt(c)))+'</div>'}).join("")}
+function addC(){var a=parseFloat(v("a")),r=v("r")===""?3:parseFloat(v("r"));
+if(!v("n")||!v("u")||!v("p")||!(a>0)||!(r>=0)){$("e").textContent="كمّل الخانات الأساسية (الاسم، المستخدم، السر، المبلغ، النسبة)";return}
+if(D.clients.some(function(x){return x.user===v("u")})){$("e").textContent="اسم المستخدم موجود";return}
+var n=Date.now();D.clients.push({id:n,name:v("n"),nid:v("nid"),phone:v("ph"),card:v("cd").slice(-4),user:v("u"),pass:v("p"),amount:a,rate:r,rate2:v("r2")===""?r:parseFloat(v("r2")),start:n,wdn:0,unlock:v("ul")?new Date(v("ul")).getTime():n,tx:[{d:n,t:"إيداع",a:a}]});save();sel=null;render()}
+function upd(id){var c=D.clients.find(function(x){return x.id===id});
+if(v("r"))c.rate=parseFloat(v("r"));if(v("r2"))c.rate2=parseFloat(v("r2"));if(v("ul"))c.unlock=new Date(v("ul")).getTime();
+var d=parseFloat(v("dp"));if(d>0){c.amount+=d;c.tx.push({d:Date.now(),t:"إيداع",a:d})}save();render()}
+function delC(id){D.clients=D.clients.filter(function(c){return c.id!==id});sel=null;save();render()}
+function pWdA(){var L=D.wd.slice().reverse();
+return '<h2>طلبات السحب</h2>'+(L.length?L.map(function(w){var c=D.clients.find(function(x){return x.id===w.c});return '<div class="c"><b>'+esc(c?c.name:"-")+'</b>'+row("المبلغ",f(w.a))+row("التاريخ",dt(w.d))+row("الحالة",'<span class="tag">'+w.s+'</span>')+(w.s==="معلق"?'<button onclick="decide('+w.id+',1)">موافقة</button><button class="s" onclick="decide('+w.id+',0)">رفض</button>':'')+'</div>'}).join(""):'<p class="m" style="text-align:center">مفيش طلبات</p>')}
+function decide(id,ok){var w=D.wd.find(function(x){return x.id===id}),c=D.clients.find(function(x){return x.id===w.c});
+if(ok&&c){if(w.a>avail(c)){return}c.wdn+=w.a;c.tx.push({d:Date.now(),t:"سحب",a:-w.a});w.s="تمت"}else w.s="مرفوض";save();render()}
+function pWdC(c){var open=Date.now()>=c.unlock,h='<h2>السحب</h2><div class="c">'+row("الأرباح المتاحة للسحب",f(avail(c)))+row("السحب يفتح في",dt(c.unlock))+'</div>';
+if(!open)h+='<div class="c m">السحب لسه مقفول. هيتفتح في '+dt(c.unlock)+'</div>';
+else h+='<div class="c">'+inp("wa","المبلغ المطلوب","number")+'<button onclick="reqW()">طلب سحب</button><p id="e" class="m"></p></div>';
+D.wd.filter(function(w){return w.c===c.id}).reverse().forEach(function(w){h+='<div class="c">'+row(dt(w.d),f(w.a)+' <span class="tag">'+w.s+'</span>')+'</div>'});return h}
+function reqW(){var c=D.clients.find(function(x){return x.id===me}),a=parseFloat(v("wa"));
+if(!(a>0)||a>avail(c)){$("e").textContent="المبلغ لازم يكون أكبر من صفر ومتعداش رصيدك";return}
+D.wd.push({id:Date.now(),c:me,a:a,d:Date.now(),s:"معلق"});save();render()}
+function pMore(A,c){
+if(sub==="data"){return back()+'<h2>بياناتي</h2><div class="c">'+row("الاسم",esc(c.name))+row("الرقم القومي",esc(c.nid))+row("الهاتف",esc(c.phone))+row("الكارت","**** "+esc(c.card))+row("اسم المستخدم",esc(c.user))+'</div>'}
+if(sub==="set"){return back()+'<h2>الإعدادات</h2><div class="c"><b>كلمة السر</b>'+inp("np","كلمة سر جديدة","password")+'<button onclick="chPw()">تغيير</button><p id="e" class="m"></p></div>'+(A?'<div class="c"><b>بيانات التواصل والشركة</b>'+inp("co","اسم الشركة")+inp("ph","رقم الهاتف","tel")+inp("wa","رقم واتساب","tel")+inp("em","الإيميل","email")+inp("cu","العملة")+'<button onclick="chSet()">حفظ</button></div><div class="c"><b>نسخة احتياطية</b><p class="m">احفظ نسخة من كل بياناتك واحتفظ بيها في مكان آمن.</p><button onclick="bk()">💾 حفظ نسخة احتياطية</button><div class="m" style="margin-top:10px">استرجاع من نسخة:</div><input type="file" accept=".json" onchange="rs(this)"><p id="e2" class="m"></p></div>':'')+'<div class="c"><b>الشكل</b><button class="s" onclick="th(\'light\')">☀️ فاتح</button><button class="s" onclick="th(\'dark\')">🌙 داكن</button></div>'}
+if(sub==="con"){var s=D.set;return back()+'<h2>تواصل معنا</h2><div class="c">'+(s.ph?row("الهاتف",'<a href="tel:'+esc(s.ph)+'">'+esc(s.ph)+'</a>'):"")+(s.wa?row("واتساب",'<a href="https://wa.me/'+esc(s.wa.replace(/\D/g,""))+'">'+esc(s.wa)+'</a>'):"")+(s.em?row("الإيميل",'<a href="mailto:'+esc(s.em)+'">'+esc(s.em)+'</a>'):"")+(!s.ph&&!s.wa&&!s.em?'<p class="m">لسه مفيش بيانات تواصل. المسؤول يضيفها من الإعدادات.</p>':"")+'</div>'}
+if(sub==="lic"){return back()+'<h2>الترخيص وحقوق النشر</h2><div class="c m" style="line-height:1.9">© '+new Date().getFullYear()+' '+esc(D.set.co)+'. جميع الحقوق محفوظة.<br><br>هذا التطبيق خاص ومرخّص للاستخدام الشخصي من العملاء المصرّح لهم فقط، وغير مخصص لاستخدام أي شخص آخر.<br><br>يُمنع نسخ التطبيق أو أي جزء منه أو تعديله أو إعادة توزيعه أو بيعه دون إذن كتابي من المالك.<br><br>التطبيق لمتابعة الحسابات والأرباح فقط، ولا يستقبل أموالاً ولا يقدّم نصيحة مالية. الأرباح المعروضة تقديرية على حسب النسبة المتفق عليها، وليست ضماناً لأي عائد.<br><br>بيانات كل عميل سرّية ولا تُشارك مع أي طرف ثالث.</div>'}
+var b=function(k,t){return '<button class="s" onclick="sub=\''+k+'\';render()">'+t+'</button>'};
+return '<h2>المزيد</h2>'+(A?'':b("data","👤 بياناتي"))+b("set","⚙️ الإعدادات")+b("con","📞 تواصل معنا")+b("lic","📜 الترخيص وحقوق النشر")+'<button onclick="out()" style="margin-top:14px">تسجيل خروج</button>'}
+function chPw(){var p=$("np").value;if(p.length<4){$("e").textContent="4 حروف على الأقل";return}
+if(me==="admin")D.admin=p;else D.clients.find(function(x){return x.id===me}).pass=p;save();$("e").textContent="تم التغيير ✔"}
+function chSet(){var s=D.set;if(v("co"))s.co=v("co");if(v("ph"))s.ph=v("ph");if(v("wa"))s.wa=v("wa");if(v("em"))s.em=v("em");if(v("cu"))s.cur=v("cu");save();alert}
+function bk(){try{var b=new Blob([JSON.stringify(D)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="estithmar-backup.json";document.body.appendChild(a);a.click();a.remove();$("e2").textContent="تم ✔"}catch(e){$("e2").textContent="فشل الحفظ"}}
+function rs(i){var r=new FileReader();r.onload=function(){try{var x=JSON.parse(r.result);if(!x.clients)throw 0;D=x;save();load();me=null;login()}catch(e){$("e2").textContent="الملف غلط"}};if(i.files[0])r.readAsText(i.files[0])}
+function th(t){D.set.th=t;save();theme()}
+load();login();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
+</script>
+</body>
+</html>
