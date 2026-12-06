@@ -56,13 +56,19 @@ function row(a,b){return '<div class="r"><span class="m">'+a+'</span><b>'+b+'</b
 function inp(i,p,t){return '<input id="'+i+'" placeholder="'+p+'" type="'+(t||"text")+'">'}
 function back(){return '<button class="s" onclick="sel=null;sub=null;render()">رجوع ↩</button>'}
 function go(t){tab=t;sub=null;sel=null;render()}
+var mode="a";
 function login(){var h='<h2>تسجيل الدخول</h2><div class="c">';
 if(!D.admin)h+='<p class="m">أول مرة: اختار كلمة سر للمسؤول</p><input id="p" type="password" placeholder="كلمة سر المسؤول"><button onclick="setAdmin()">حفظ ودخول</button>';
-else h+='<input id="u" placeholder="اسم المستخدم (فاضي للمسؤول)"><input id="p" type="password" placeholder="كلمة السر"><button onclick="doLogin()">دخول</button>';
-$("app").innerHTML=h+'<p id="e" class="m"></p></div>'}
+else{h+='<div style="display:flex;gap:8px"><button class="'+(mode==="a"?"":"s")+'" onclick="mode=\'a\';login()">مسؤول</button><button class="'+(mode==="c"?"":"s")+'" onclick="mode=\'c\';login()">عميل</button></div>';
+if(mode==="c")h+='<input id="u" placeholder="اسم المستخدم">';
+h+='<input id="p" type="password" placeholder="'+(mode==="a"?"كلمة سر المسؤول":"كلمة سر العميل")+'"><button onclick="doLogin()">دخول</button>'}
+$("app").innerHTML=h+'<p id="e" class="m"></p>'+(D.admin?'<button class="s" onclick="resetAll()">نسيت كلمة السر؟</button>':'')+'</div>'}
+function resetAll(){$("e").innerHTML='هيتمسح كل العملاء والبيانات. متأكد؟ <a href="#" onclick="doReset();return false">أيوه، امسح</a>'}
+function doReset(){D={admin:"",clients:[],wd:[],set:Object.assign({},DS)};save();mode="a";login()}
 function setAdmin(){if(v("p").length<4){$("e").textContent="كلمة السر 4 حروف على الأقل";return}D.admin=$("p").value;save();me="admin";tab="home";render()}
-function doLogin(){var u=v("u"),p=$("p").value;if(!u&&p===D.admin){me="admin";tab="home";render();return}
-var c=D.clients.find(function(x){return x.user===u&&x.pass===p});if(c){me=c.id;tab="home";render();return}$("e").textContent="البيانات غلط"}
+function doLogin(){var p=$("p").value;
+if(mode==="a"){if(p===D.admin){me="admin";tab="home";render()}else $("e").textContent="كلمة سر المسؤول غلط";return}
+var u=v("u"),c=D.clients.find(function(x){return x.user===u&&x.pass===p});if(c){me=c.id;tab="home";render()}else $("e").textContent="اسم المستخدم أو كلمة السر غلط"}
 function out(){me=null;sub=null;sel=null;login()}
 function render(){var A=me==="admin",c=A?null:D.clients.find(function(x){return x.id===me});if(!A&&!c){out();return}
 var items=A?[["home","🏠","الرئيسية"],["cl","👥","العملاء"],["tx","🔁","المعاملات"],["wd","💸","السحب"],["more","☰","المزيد"]]:[["home","🏠","الرئيسية"],["pr","📈","الأرباح"],["tx","🔁","المعاملات"],["wd","💸","السحب"],["more","☰","المزيد"]];
